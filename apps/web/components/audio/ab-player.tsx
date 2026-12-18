@@ -206,7 +206,7 @@ export function ABPlayer({ original, processed, busy, offsetSeconds = 0, videoUr
           }}
           disabled={!original}
           aria-label={engine.playing ? "Pausar" : "Tocar"}
-          className="bg-brand relative grid size-14 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_30px_-6px_rgb(124_58_237/0.7)] transition hover:brightness-110 disabled:opacity-50"
+          className="bg-brand relative grid size-14 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_30px_-6px_rgb(255_107_44/0.7)] transition hover:brightness-110 disabled:opacity-50"
         >
           {!playedOnce && original && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-violet-400/40" />}
           {engine.playing ? <Pause className="size-6" /> : <Play className="size-6 translate-x-0.5" />}

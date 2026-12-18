@@ -131,7 +131,7 @@ function AudioAB({ demo }: { demo: AudioDemo }) {
         <button
           onClick={toggle}
           aria-label={playing ? "Pausar" : "Tocar"}
-          className="bg-brand grid size-16 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_30px_-6px_rgb(124_58_237/0.7)]"
+          className="bg-brand grid size-16 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_30px_-6px_rgb(255_107_44/0.7)]"
         >
           {playing ? <Pause className="size-7" /> : <Play className="size-7 translate-x-0.5" />}
         </button>

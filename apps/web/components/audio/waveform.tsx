@@ -52,7 +52,7 @@ export function Waveform({
     g.clearRect(0, 0, width, height);
 
     if (selection) {
-      g.fillStyle = "rgba(124,58,237,0.14)";
+      g.fillStyle = "rgba(255,107,44,0.14)";
       g.fillRect(selection.start * width, 0, (selection.end - selection.start) * width, height);
       g.fillStyle = "rgba(167,139,250,0.7)";
       g.fillRect(selection.start * width, 0, 1.5, height);

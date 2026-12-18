@@ -60,7 +60,7 @@ export function drawEndCta(ctx: Ctx, W: number, H: number, t: number, cta: EndCt
   const x = (W - boxW) / 2;
   const y = cy - boxH / 2;
   const g = ctx.createLinearGradient(x, y, x + boxW, y + boxH);
-  g.addColorStop(0, "rgba(124,58,237,0.92)");
+  g.addColorStop(0, "rgba(255,107,44,0.92)");
   g.addColorStop(1, "rgba(219,39,119,0.92)");
   ctx.fillStyle = g;
   ctx.beginPath();

@@ -102,7 +102,7 @@ function UploadCard({ icon, title, text, onClick }: { icon: React.ReactNode; tit
       onClick={onClick}
       className="glass flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-border-strong px-5 py-8 text-center transition hover:border-violet-400/60"
     >
-      <span className="bg-brand grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_30px_-6px_rgb(124_58_237/0.7)]">{icon}</span>
+      <span className="bg-brand grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_30px_-6px_rgb(255_107_44/0.6)]">{icon}</span>
       <span className="font-display text-lg font-semibold">{title}</span>
       <span className="text-xs text-muted">{text}</span>
     </button>
@@ -871,14 +871,11 @@ export function Studio() {
                   href="/vs"
                   className="glass flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-border-strong px-5 py-8 text-center transition hover:border-violet-400/60"
                 >
-                  <span className="bg-brand grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_30px_-6px_rgb(124_58_237/0.7)]">
+                  <span className="bg-brand grid size-14 place-items-center rounded-2xl text-white shadow-[0_8px_30px_-6px_rgb(255_107_44/0.6)]">
                     <AudioLines className="size-7" />
                   </span>
                   <span className="font-display text-lg font-semibold">Música para criar VS</span>
                   <span className="text-xs text-muted">Separa voz, bateria, baixo e instrumentos e cria o clique.</span>
-                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
-                    Em desenvolvimento
-                  </span>
                 </a>
               </>
             )}

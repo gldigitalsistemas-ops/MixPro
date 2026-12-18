@@ -8,12 +8,14 @@
  * Variáveis: BASE_URL (padrão http://localhost:3000), SHOTS (pasta das capturas), CHROME_PATH.
  */
 import { chromium } from "playwright-core";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const SHOTS = process.env.SHOTS ?? join(process.cwd(), "e2e", "capturas");
-const CHROME = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const CHROME =
+  process.env.CHROME_PATH ??
+  ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find((p) => existsSync(p));
 mkdirSync(SHOTS, { recursive: true });
 
 const VIEWS = [
@@ -23,18 +25,21 @@ const VIEWS = [
 
 /** Cada página: o que precisa aparecer (texto) e se exige o botão/rodapé de suporte. */
 const PAGES = [
-  { path: "/", must: ["Do celular ao", "O que você quer fazer?", "Mix & Master IA", "Perguntas frequentes"], support: true },
-  { path: "/producao", must: ["Produção", "Você envia", "Você recebe"], support: true },
-  { path: "/mixar", must: ["Mix & Master IA", "Você envia", "Suas pistas", "Perguntas frequentes"], support: true },
-  { path: "/produzir", must: ["Produza sua composição", "Sua guia", "Letra da música"], support: true },
+  { path: "/", must: ["Som de estúdio", "Criar", "Profissionais", "Produção musical", "Perguntas frequentes"], support: true },
+  { path: "/estudio", must: ["Enviar áudio", "Enviar vídeo", "Música para criar VS"], support: true },
+  { path: "/producao", must: ["Produção musical", "Como funciona", "Fazer pedido", "Guia da música"], support: true },
+  { path: "/mixagem-profissional", must: ["Mixagem profissional", "Como funciona", "Fazer pedido"], support: true },
   { path: "/vs", must: ["VS"], support: true },
-  { path: "/cover", must: ["Grave você tocando", "Primeiro, crie o VS"], support: true },
   { path: "/ferramentas", must: ["Voz + Playback", "Tom e andamento"], support: true },
-  { path: "/ajuda", must: ["Ajuda", "FL Studio", "Reaper", "Studio One", "Cubase", "97265-2314"], support: true },
-  { path: "/termos", must: ["Termos de uso", "Produção"], support: false },
+  { path: "/creditos", must: ["Créditos"], support: true },
+  { path: "/ajuda", must: ["Ajuda", "FL Studio", "Reaper", "Studio One", "Cubase", "97265-2314", "Produção musical"], support: true },
+  { path: "/termos", must: ["Termos de uso", "Produção musical"], support: false },
   { path: "/privacidade", must: ["CPF"], support: false },
   { path: "/ouvir/tokeninvalido123456", must: ["expirou"], support: false },
 ];
+
+/** Textos dos recursos retirados: não podem aparecer em lugar nenhum. */
+const GONE = ["Modo Cover", "Mix & Master IA", "Produza sua composição", "VS Premium", "Em desenvolvimento"];
 
 /** Erros do console que não são do app (extensões, bloqueios do navegador). */
 const IGNORE = [/Failed to load resource.*(401|403|404)/i, /favicon/i, /ERR_BLOCKED_BY_CLIENT/i, /Download the React DevTools/i];
@@ -55,10 +60,12 @@ for (const view of VIEWS) {
     page.on("console", (m) => m.type() === "error" && !IGNORE.some((r) => r.test(m.text())) && errors.push(`console: ${m.text().slice(0, 200)}`));
     console.log(`${view.name} ${pg.path}`);
     try {
-      const res = await page.goto(BASE + pg.path, { waitUntil: "networkidle", timeout: 45_000 });
+      const res = await page.goto(BASE + pg.path, { waitUntil: "load", timeout: 45_000 });
       if (!res || res.status() >= 400) fail(`HTTP ${res?.status()}`);
+      await page.waitForTimeout(2500);
       const text = await page.locator("body").innerText();
       for (const t of pg.must) if (!text.includes(t)) fail(`não achou o texto “${t}”`);
+      if (!["/termos", "/privacidade"].includes(pg.path)) for (const t of GONE) if (text.includes(t)) fail(`ainda mostra o recurso retirado “${t}”`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 2) fail(`rolagem lateral de ${overflow}px`);
       // o texto não pode ficar colado na borda da tela (já aconteceu nos Termos, por causa do padding)
