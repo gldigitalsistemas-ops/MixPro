@@ -4,6 +4,7 @@ import type { ChainDoc } from "./chain";
 import type { DspRequest, DspResponse } from "./dsp.worker";
 import type { Signal } from "./types";
 import type { DrumSampleSet } from "./drums/studio";
+import { workerError } from "@/lib/stale";
 
 export type DspResult = { channels: Signal; lufs: number; peak: number };
 
@@ -57,7 +58,7 @@ export function runDsp(job: DspJob, onProgress?: (v: number) => void, signal?: A
     };
     worker.onerror = (e) => {
       done();
-      reject(new Error(e.message || "Falha no processamento de áudio"));
+      void workerError(e, "Falha no processamento de áudio").then(reject);
     };
 
     const channels = job.channels.map((c) => c.slice());

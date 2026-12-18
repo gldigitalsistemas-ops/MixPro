@@ -10,6 +10,7 @@
  * Nunca atrapalha o usuário: qualquer falha aqui é ignorada.
  */
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { isStaleAssetMessage } from "@/lib/stale";
 
 export type Severity = "erro" | "queda" | "aviso";
 type Context = Record<string, string | number | boolean | null | undefined>;
@@ -105,12 +106,14 @@ function deviceInfo(): Context {
 // ------------------------------------------------------------------ causa provável
 
 const CAUSES: [RegExp, string][] = [
+  [/ServerExportError/i,
+    "O servidor de exportação não respondeu (armazenamento R2 ou fila fora do ar) e o aparelho assumiu. Veja em Admin → Configurações se o servidor está ativo."],
   [/notfounderror|can ?not be found|could not be found|notreadableerror|not readable/i,
     "O sistema apagou a cópia temporária do arquivo escolhido (comum no iPhone ao escolher da Galeria ou com vídeo no iCloud). O app usa a cópia salva no aparelho quando existe; senão pede para escolher de novo."],
   [/out of memory|allocation failed|array buffer allocation|invalid array length|memory access out of bounds|cannot allocate|wasm.*memory|could not allocate/i,
     "Falta de memória no aparelho: arquivo longo/pesado ou muitos apps abertos. Reduzir o uso de memória nessa etapa."],
-  [/chunkloaderror|loading chunk|dynamically imported module|importing a module script failed|failed to load module/i,
-    "Parte do app não carregou: versão antiga em cache ou internet caiu ao abrir. O app recarrega sozinho na próxima vez."],
+  [/chunkloaderror|loading chunk|dynamically imported module|importing a module script failed|failed to load module|importscripts|appupdatederror/i,
+    "Página aberta antes de um deploy: pediu uma parte do app que já não existe. O app mostra o aviso \u201cNova versão\u201d e a pessoa atualiza sem perder as escolhas."],
   [/quota|exceeded the quota/i, "Armazenamento do navegador cheio (salvar a edição no aparelho). Pouco espaço livre ou modo privado."],
   [/failed to fetch|networkerror|load failed|network request failed|err_internet|err_network|timed? ?out/i,
     "Internet instável ou sem conexão no momento (download do modelo de legenda, samples ou servidor)."],
@@ -208,8 +211,9 @@ function messageOf(err: unknown): { message: string; stack: string } {
 
 export function reportError(area: string, err: unknown, opts: { severity?: Severity; context?: Context } = {}) {
   try {
-    const severity = opts.severity ?? "erro";
     const { message, stack } = messageOf(err);
+    // página antiga depois de um deploy: não é defeito do código, é aviso
+    const severity = opts.severity ?? (isStaleAssetMessage(message) || /AppUpdatedError/.test(message) ? "aviso" : "erro");
     const fp = fingerprint(area, message);
     const n = sentCount.get(fp) ?? 0;
     if (n >= MAX_PER_FINGERPRINT) return;
@@ -308,8 +312,9 @@ function reportPreviousCrash() {
   }
 }
 
+// __firefox__: scripts que o Firefox do iPhone injeta na página (leitor, qualidade do YouTube), não são do app
 // EmptyRanges: defeito dos controles nativos do player do Safari (played/syncControl), não do app
-const NOISE = /ResizeObserver loop|chrome-extension:|moz-extension:|safari-(web-)?extension:|^Script error\.?$|NEXT_REDIRECT|NEXT_NOT_FOUND|EmptyRanges/i;
+const NOISE = /__firefox__|ResizeObserver loop|chrome-extension:|moz-extension:|safari-(web-)?extension:|^Script error\.?$|NEXT_REDIRECT|NEXT_NOT_FOUND|EmptyRanges/i;
 
 let installed = false;
 /** Liga o registro global (uma vez, no layout). */

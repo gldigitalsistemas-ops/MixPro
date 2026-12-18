@@ -4,6 +4,7 @@ import { oidcClaims, wifConfigFromEnv } from "@/lib/export/gcp-wif";
 import { cloudTasksConfigFromEnv } from "@/lib/export/queue-cloud-tasks";
 import { r2ConfigFromEnv } from "@/lib/export/r2";
 import { exportDeps, testGoogleAuth } from "@/lib/export/server-deps";
+import { storageHealth } from "@/lib/export/storage-health";
 
 /** Por que o servidor não está disponível (só nomes de variáveis e etapas, nunca valores). */
 function missing(): string[] {
@@ -34,6 +35,11 @@ export async function GET(req: Request) {
     const gaps = missing();
     const oidc = Boolean(req.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN);
     if (gaps.length) return Response.json(admin ? { enabled: false, motivo: "variáveis ausentes neste ambiente", faltam: gaps } : { enabled: false });
+    const storage = await storageHealth();
+    if (!storage.ok)
+      return Response.json(
+        admin ? { enabled: false, motivo: `o armazenamento R2 não respondeu (HTTP ${storage.status ?? "sem resposta"}): confira se o R2 está ativo no painel da Cloudflare` } : { enabled: false },
+      );
     let allowed = false;
     try {
       const { data, error } = await exportDeps(req).rpc("export_server_allowed", { p_user: userId });

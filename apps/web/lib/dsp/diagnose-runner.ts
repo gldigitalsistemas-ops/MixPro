@@ -3,6 +3,7 @@
 import type { DiagnoseContext, Finding, Measurements } from "./diagnose";
 import type { DiagnoseRequest, DiagnoseResponse, Musical } from "./diagnose.worker";
 import type { Signal } from "./types";
+import { workerError } from "@/lib/stale";
 
 export type Diagnosis = {
   measurements: Measurements;
@@ -43,7 +44,7 @@ export function runDiagnosis(channels: Signal, sampleRate: number, context: Diag
     };
     worker.onerror = (e) => {
       stop();
-      reject(new Error(e.message || "Falha na análise"));
+      void workerError(e, "Falha na análise").then(reject);
     };
     const req: DiagnoseRequest = { channels: part, sampleRate, context };
     worker.postMessage(req, part.map((c) => c.buffer));

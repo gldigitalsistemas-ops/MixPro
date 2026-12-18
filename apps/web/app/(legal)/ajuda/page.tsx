@@ -63,10 +63,10 @@ const DAWS: { id: string; name: string; steps: string[] }[] = [
 ];
 
 const RECEIVES = [
-  ["Mix & Master IA", "Pistas dos instrumentos e da voz (WAV, AIFF, FLAC, MP3 ou M4A), todas começando no mesmo ponto, até 24 pistas e 6 minutos. Opcional: uma música de referência."],
-  ["Produza sua composição", "A guia da sua música: só a voz, voz e violão ou uma guia com banda (áudio ou vídeo, até 6 minutos). Opcional: referência e letra."],
-  ["Voz finalizada", "A sua voz gravada (no app ou do estúdio) e a base escolhida. O app alinha sozinho (até 3 segundos de diferença)."],
-  ["VS Premium (em breve)", "Uma música (áudio ou vídeo, até 6 minutos; até 10 com valor proporcional)."],
+  ["Estúdio", "Um áudio (MP3, WAV, M4A) ou vídeo (MP4, MOV). No celular: até 10 minutos de áudio ou 5 de vídeo; no computador, até 15."],
+  ["Criar VS", "Uma música (áudio ou vídeo). O app separa voz, bateria, baixo e instrumentos e gera o clique."],
+  ["Produção musical", "A guia da sua música (só a voz, voz e violão ou piano), a letra e links de músicas de referência. Pode enviar pelo app ou por um link do Drive/WeTransfer."],
+  ["Mixagem profissional", "As faixas separadas (WAV ou AIFF, ou um ZIP), todas começando no mesmo ponto. Pelo app ou por link."],
 ];
 
 export default function Help() {

@@ -170,6 +170,9 @@ export const WINDOWS_MEDIA_MESSAGE =
   "Arquivos WMA/WMV (Windows Media) não abrem direto no navegador. Entre na sua conta e o Mix Pro converte para você, de graça, ou envie em MP3, WAV ou M4A.";
 
 export async function loadMedia(file: File, onProgress: (v: number) => void): Promise<LoadedMedia> {
+  // AMR/3GP: gravação de chamada e áudio de celulares antigos; nenhum navegador lê esse codec
+  if (/\.(amr|awb|3ga)$/i.test(file.name) || /audio\/(amr|3gpp)/i.test(file.type))
+    throw new MediaLoadError("unsupported", "Esse áudio está em AMR (gravação de chamada ou de celular antigo), que os navegadores não abrem. Grave de novo pelo gravador do celular em M4A/MP3, ou converta o arquivo e tente outra vez.");
   if (WINDOWS_MEDIA.test(file.name) || /ms-wma|ms-wmv|ms-asf/i.test(file.type)) throw new MediaLoadError("unsupported", WINDOWS_MEDIA_MESSAGE);
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   let kind: LoadedMedia["kind"] = file.type.startsWith("video/") ? "video" : "audio";

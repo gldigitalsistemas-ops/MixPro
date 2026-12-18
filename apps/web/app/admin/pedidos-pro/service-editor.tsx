@@ -15,6 +15,7 @@ type Service = {
   max_revisions: number;
   max_stems: number;
   active: boolean;
+  kind?: string;
 };
 
 const input = "h-10 w-full rounded-xl border border-border-strong bg-black/20 px-3 text-sm outline-none focus:border-violet-400";
@@ -48,7 +49,7 @@ export function ServiceEditor({ service }: { service: Service }) {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-medium">Serviço oferecido</h2>
+        <h2 className="font-medium">{s.kind === "producao" ? "Produção (página Produção)" : "Mixagem (página Mixagem Pro)"}</h2>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={s.active} onChange={(e) => setS({ ...s, active: e.target.checked })} className="accent-violet-500" />
           Ativo

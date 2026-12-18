@@ -26,7 +26,7 @@ type Order = {
   revision_notes: string | null;
   due_date: string | null;
   created_at: string;
-  pro_services: { name: string; max_revisions: number; delivery_days: number } | null;
+  pro_services: { name: string; max_revisions: number; delivery_days: number; kind?: string } | null;
 };
 type Message = { id: string; body: string; is_admin: boolean; created_at: string };
 
@@ -44,7 +44,7 @@ export function OrderView({ id }: { id: string }) {
   const load = useCallback(async () => {
     const sb = supabaseBrowser();
     const [{ data: o }, { data: m }] = await Promise.all([
-      sb.from("pro_orders").select("*, pro_services(name, max_revisions, delivery_days)").eq("id", id).maybeSingle(),
+      sb.from("pro_orders").select("*, pro_services(*)").eq("id", id).maybeSingle(),
       sb.from("pro_messages").select("id, body, is_admin, created_at").eq("order_id", id).order("created_at"),
     ]);
     if (!o) setMissing(true);
@@ -55,7 +55,7 @@ export function OrderView({ id }: { id: string }) {
   useEffect(() => {
     if (!user) return;
     const first = setTimeout(() => void load(), 0);
-    // acompanha a confirmação do pagamento e respostas do engenheiro
+    // acompanha a confirmação do pagamento e respostas do profissional
     const t = setInterval(() => void load(), 15000);
     return () => {
       clearTimeout(first);
@@ -99,12 +99,14 @@ export function OrderView({ id }: { id: string }) {
   const svc = order.pro_services;
   const canEditFiles = ["pending_payment", "paid", "revision_requested"].includes(order.status);
   const delivered = ["waiting_revision", "revision_requested", "delivered"].includes(order.status) && order.delivery_url;
+  const isProd = svc?.kind === "producao";
+  const work = isProd ? "produção" : "mixagem";
   const revisionsLeft = (svc?.max_revisions ?? 0) - order.revisions_used;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <Link href="/mixagem-profissional" className="flex items-center gap-2 text-sm text-muted hover:text-text">
-        <ArrowLeft className="size-4" /> Mixagem Profissional
+      <Link href={svc?.kind === "producao" ? "/producao" : "/mixagem-profissional"} className="flex items-center gap-2 text-sm text-muted hover:text-text">
+        <ArrowLeft className="size-4" /> {svc?.kind === "producao" ? "Produção" : "Mixagem Profissional"}
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -182,10 +184,10 @@ export function OrderView({ id }: { id: string }) {
 
       {delivered && (
         <Card className="flex flex-col gap-4 border-success/30 p-5">
-          <h2 className="font-display text-lg font-semibold">Sua mixagem</h2>
+          <h2 className="font-display text-lg font-semibold">Sua {work}</h2>
           <a href={order.delivery_url!} target="_blank" rel="noopener noreferrer">
             <Button className="w-full">
-              <Download className="size-4" /> Ouvir e baixar a mixagem
+              <Download className="size-4" /> Ouvir e baixar a {work}
             </Button>
           </a>
           {order.status === "waiting_revision" && (
@@ -193,9 +195,9 @@ export function OrderView({ id }: { id: string }) {
               <Button
                 variant="secondary"
                 loading={busy === "approve"}
-                onClick={() => act("approve", () => supabaseBrowser().rpc("approve_delivery", { p_order_id: id }), "Mixagem aprovada. Obrigado!")}
+                onClick={() => act("approve", () => supabaseBrowser().rpc("approve_delivery", { p_order_id: id }), "Entrega aprovada. Obrigado!")}
               >
-                <Check className="size-4" /> Aprovar mixagem
+                <Check className="size-4" /> Aprovar {work}
               </Button>
               {revisionsLeft > 0 ? (
                 <div className="flex flex-col gap-2">
@@ -215,7 +217,7 @@ export function OrderView({ id }: { id: string }) {
                       act(
                         "revision",
                         () => supabaseBrowser().rpc("request_revision", { p_order_id: id, p_notes: revision.trim() }),
-                        "Revisão pedida. O engenheiro já foi avisado.",
+                        "Revisão pedida. O profissional já foi avisado.",
                       )
                     }
                   >
@@ -231,7 +233,7 @@ export function OrderView({ id }: { id: string }) {
       )}
 
       <Card className="flex flex-col gap-3 p-5">
-        <h2 className="font-display text-lg font-semibold">Conversa com o engenheiro</h2>
+        <h2 className="font-display text-lg font-semibold">Conversa com o profissional</h2>
         {messages.length ? (
           <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
             {messages.map((m) => (

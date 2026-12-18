@@ -1,28 +1,34 @@
 @import "tailwindcss";
 
 /* ===========================================================================
-   Mix Pro — tokens do design system (derivados do layout de referência)
-   Interface escura por padrão; estúdio + tecnologia + waveform.
+   Mix Pro — identidade visual "mesa de som" (dez/2026)
+
+   Fundo grafite neutro, cor de marca laranja-sinal (o LED de pico de um medidor),
+   degradê para coral, ciano só para informação e medidores. Títulos em Space Grotesk.
+   Todas as telas usam estes tokens; a escala "violet" do Tailwind foi remapeada para a
+   cor de marca, então classes antigas (text-violet-300, border-violet-400/40…) seguem a
+   identidade nova sem precisar reescrever cada tela.
    =========================================================================== */
 :root {
-  --bg: #06061a;
-  --bg-elev: #0b0b22;
-  --surface: #10102a;
-  --surface-2: #171738;
-  --surface-3: #202048;
-  --border: rgb(255 255 255 / 0.08);
-  --border-strong: rgb(255 255 255 / 0.16);
-  --text: #f3f3ff;
-  --text-muted: #a3a3c8;
-  --text-subtle: #6f6f98;
-  --primary: #7c3aed;
-  --primary-2: #4f46e5;
-  --accent-blue: #3b82f6;
-  --accent-pink: #d946ef;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --ring: #a78bfa;
+  --bg: #0a0b0d;
+  --bg-elev: #0f1114;
+  --surface: #131519;
+  --surface-2: #1a1d22;
+  --surface-3: #23272e;
+  --border: rgb(255 255 255 / 0.07);
+  --border-strong: rgb(255 255 255 / 0.14);
+  --text: #f4f2ef;
+  --text-muted: #a3a09a;
+  --text-subtle: #6e6b66;
+  --primary: #ff6b2c;
+  --primary-2: #ff3d5a;
+  --primary-soft: #ffa77f;
+  --accent-blue: #2ec5ff;
+  --accent-pink: #ff3d5a;
+  --success: #3ddc84;
+  --warning: #ffc53d;
+  --danger: #ff4d4f;
+  --ring: #ff8a5c;
   color-scheme: dark;
 }
 
@@ -39,6 +45,7 @@
   --color-subtle: var(--text-subtle);
   --color-primary: var(--primary);
   --color-primary-2: var(--primary-2);
+  --color-primary-soft: var(--primary-soft);
   --color-blue: var(--accent-blue);
   --color-pink: var(--accent-pink);
   --color-success: var(--success);
@@ -46,8 +53,29 @@
   --color-danger: var(--danger);
   --color-ring: var(--ring);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sora), var(--font-inter), ui-sans-serif, sans-serif;
-  --radius-card: 1.25rem;
+  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --radius-card: 1rem;
+}
+
+/* escala da marca no lugar do violeta/índigo/fúcsia do tema antigo */
+@theme {
+  --color-violet-50: #fff4ed;
+  --color-violet-100: #ffe6d5;
+  --color-violet-200: #ffd2bd;
+  --color-violet-300: #ffb08f;
+  --color-violet-400: #ff8a5c;
+  --color-violet-500: #ff6b2c;
+  --color-violet-600: #f0531a;
+  --color-violet-700: #c7400f;
+  --color-violet-800: #9e3410;
+  --color-violet-900: #7a2a10;
+  --color-violet-950: #431407;
+  --color-indigo-300: #ffb08f;
+  --color-indigo-400: #ff8a5c;
+  --color-indigo-500: #ff6b2c;
+  --color-fuchsia-300: #ff9aa9;
+  --color-fuchsia-400: #ff6b80;
+  --color-fuchsia-500: #ff3d5a;
 }
 
 html,
@@ -61,13 +89,13 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
   background-image:
-    radial-gradient(1200px 600px at 85% -10%, rgb(124 58 237 / 0.16), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgb(59 130 246 / 0.10), transparent 60%);
+    radial-gradient(900px 420px at 80% -8%, rgb(255 107 44 / 0.10), transparent 62%),
+    radial-gradient(700px 380px at -10% 105%, rgb(46 197 255 / 0.05), transparent 60%);
   background-attachment: fixed;
 }
 
 ::selection {
-  background: rgb(124 58 237 / 0.5);
+  background: rgb(255 107 44 / 0.45);
 }
 
 :focus-visible {
@@ -75,20 +103,33 @@ body {
   outline-offset: 2px;
 }
 
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--primary);
+}
+
 @layer components {
+  /* superfície padrão de cartões e painéis */
   .glass {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.015));
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.012)), var(--surface);
     border: 1px solid var(--border);
-    backdrop-filter: blur(12px);
   }
   .text-gradient {
-    background: linear-gradient(90deg, #c4b5fd, #818cf8 45%, #60a5fa);
+    background: linear-gradient(90deg, #ffb08f, var(--primary) 45%, var(--primary-2));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .bg-brand {
-    background-image: linear-gradient(90deg, var(--primary), var(--primary-2) 55%, var(--accent-blue));
+    background-image: linear-gradient(135deg, var(--primary), var(--primary-2));
+  }
+  /* textura discreta de grade (fundo de seções de destaque) */
+  .bg-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 }
 

@@ -4,7 +4,6 @@ import {
   ALL_FORMATS,
   AudioBufferSource,
   BlobSource,
-  BufferTarget,
   CanvasSink,
   CanvasSource,
   Input,
@@ -20,6 +19,7 @@ import { composeAudiogram, composeFrame, envelope, outputSize, type AudiogramSty
 import { keptDuration, spliceAudio, type Segment } from "./cuts";
 import { MediaError, type ExportResult } from "./export";
 import type { LoadedMedia } from "./load";
+import { outputSink } from "./disk-target";
 import { ElementFrameReader, isDecodeFailure, markCodecsFailed, prefersElement } from "./element-frames";
 import { reportError } from "@/lib/error-log";
 
@@ -89,7 +89,9 @@ export async function renderVideo(opts: {
 
   const canvas = new OffscreenCanvas(size.width, size.height);
   const ctx = canvas.getContext("2d")!;
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+  // vídeo grande: grava direto no disco do navegador (montar na memória derrubava a página)
+  const out = await outputSink(media.file.size);
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: out.fastStart }), target: out.target });
   const videoSource = new CanvasSource(canvas, { codec, quality: QUALITY_HIGH });
   const audioSource = new AudioBufferSource({ codec: "aac", quality: QUALITY_HIGH });
   output.addVideoTrack(videoSource, { frameRate: track ? undefined : FPS_AUDIOGRAM });
@@ -188,12 +190,11 @@ export async function renderVideo(opts: {
       }),
     ]);
     await output.finalize();
-    const buffer = output.target.buffer;
-    if (!buffer) throw new MediaError("Falha ao gerar o vídeo.");
     const name = media.file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "video";
-    return { blob: new Blob([buffer], { type: "video/mp4" }), filename: `${name}-mixpro.mp4` };
+    return { blob: await out.finish("video/mp4"), filename: `${name}-mixpro.mp4` };
   } catch (err) {
     if (output.state !== "finalized") await output.cancel().catch(() => {});
+    await out.discard();
     throw err;
   } finally {
     input?.dispose();

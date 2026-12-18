@@ -54,7 +54,7 @@ export const CAPTION_STYLES: Record<CaptionStyleId, StyleSpec> = {
     size: 0.072,
     fill: "#ffffff",
     active: "#ffffff",
-    activeBox: "#7c3aed",
+    activeBox: "#ff6b2c",
     stroke: 0.14,
     box: null,
   },
@@ -84,7 +84,7 @@ export const CAPTION_STYLES: Record<CaptionStyleId, StyleSpec> = {
     active: "#67e8f9",
     stroke: 0,
     box: null,
-    glow: "#d946ef",
+    glow: "#ff8a3d",
   },
   karaoke: {
     label: "Karaokê",

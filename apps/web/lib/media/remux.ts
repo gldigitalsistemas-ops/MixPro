@@ -8,7 +8,6 @@
 import {
   ALL_FORMATS,
   BlobSource,
-  BufferTarget,
   Conversion,
   EncodedAudioPacketSource,
   EncodedPacketSink,
@@ -18,6 +17,7 @@ import {
 } from "mediabunny";
 import { MediaError, type ExportResult } from "./export";
 import type { LoadedMedia } from "./load";
+import { outputSink } from "./disk-target";
 
 const baseName = (file: File) => file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "audio";
 
@@ -29,7 +29,9 @@ export async function remuxVideoWithAudio(
   if (media.videoContainer === "webm") throw new MediaError("Este vídeo é WebM: o áudio é gerado neste aparelho.");
   const video = new Input({ source: new BlobSource(media.file), formats: ALL_FORMATS });
   const sound = new Input({ source: new BlobSource(audio), formats: ALL_FORMATS });
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+  // vídeo grande: grava direto no disco do navegador (montar na memória derrubava a página)
+  const sink = await outputSink(media.file.size);
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: sink.fastStart }), target: sink.target });
   try {
     const track = await sound.getPrimaryAudioTrack();
     const codec = track ? await track.getCodec() : null;
@@ -52,10 +54,10 @@ export async function remuxVideoWithAudio(
       videoP = p;
       report();
     };
-    const sink = new EncodedPacketSink(track);
+    const packets = new EncodedPacketSink(track);
     const feed = async () => {
       let first = true;
-      for await (const packet of sink.packets()) {
+      for await (const packet of packets.packets()) {
         // o áudio tratado começa em 0 = instante em que o áudio começa no vídeo original
         const moved = media.audioStart ? packet.clone({ timestamp: packet.timestamp + media.audioStart }) : packet;
         await source.add(moved, first ? { decoderConfig: decoderConfig ?? undefined } : undefined);
@@ -69,11 +71,10 @@ export async function remuxVideoWithAudio(
     };
     await Promise.all([conversion.execute(), feed()]);
     await output.finalize();
-    const buffer = output.target.buffer;
-    if (!buffer) throw new MediaError("Falha ao gerar o vídeo.");
-    return { blob: new Blob([buffer], { type: "video/mp4" }), filename: `${baseName(media.file)}-mixpro.mp4` };
+    return { blob: await sink.finish("video/mp4"), filename: `${baseName(media.file)}-mixpro.mp4` };
   } catch (err) {
     if (output.state !== "finalized") await output.cancel().catch(() => {});
+    await sink.discard();
     throw err;
   } finally {
     video.dispose();

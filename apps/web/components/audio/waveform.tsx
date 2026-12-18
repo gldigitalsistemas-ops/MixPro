@@ -17,9 +17,9 @@ type Props = {
 };
 
 const PALETTES = {
-  brand: ["#d946ef", "#7c3aed", "#3b82f6"],
-  blue: ["#60a5fa", "#3b82f6", "#22d3ee"],
-  muted: ["#6f6f98", "#6f6f98", "#6f6f98"],
+  brand: ["#ff8a3d", "#ff6b2c", "#ff3d5a"],
+  blue: ["#7dd8ff", "#2ec5ff", "#22d3ee"],
+  muted: ["#6e6b66", "#6e6b66", "#6e6b66"],
 };
 
 /** Waveform em canvas a partir de picos pré-calculados pelo worker (0–255). */

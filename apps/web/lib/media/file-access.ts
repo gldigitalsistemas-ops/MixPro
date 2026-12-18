@@ -18,7 +18,8 @@ export function openPicker(input: HTMLInputElement | null) {
 export function isFileGone(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name ?? "";
   const msg = String((err as { message?: string } | null)?.message ?? err);
-  return name === "NotFoundError" || name === "NotReadableError" || /can ?not be found|could not be found|not readable/i.test(msg);
+  // Chrome no Android: ler no meio um arquivo que o sistema já liberou dá "TypeError: network error"
+  return name === "NotFoundError" || name === "NotReadableError" || /can ?not be found|could not be found|not readable/i.test(msg) || (name === "TypeError" && /^network error$/i.test(msg));
 }
 
 async function readable(file: File): Promise<boolean> {
@@ -36,8 +37,10 @@ async function readable(file: File): Promise<boolean> {
  * a cópia guardada no aparelho para recuperar a edição. Null se nenhum dos dois existir mais.
  */
 export async function readableFile(file: File): Promise<File | null> {
-  if (await readable(file)) return file;
-  const saved = await loadSession();
+  // a cópia guardada no aparelho vem primeiro: o original escolhido na galeria pode ser liberado pelo
+  // sistema a qualquer momento (o Android falha no meio da leitura, mesmo quando o começo e o fim abrem)
+  const saved = await loadSession().catch(() => null);
   if (saved?.file && saved.file.name === file.name && saved.file.size === file.size && (await readable(saved.file))) return saved.file;
+  if (await readable(file)) return file;
   return null;
 }

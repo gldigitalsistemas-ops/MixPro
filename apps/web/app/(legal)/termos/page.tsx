@@ -61,14 +61,16 @@ export default function Terms() {
         recebidos continuam seus. Aplica-se o direito de arrependimento de 7 dias à primeira cobrança, para os créditos não utilizados.
       </p>
 
-      <h2>7. Mixagem profissional</h2>
+      <h2>7. Produção musical e Mixagem profissional</h2>
       <p>
-        Serviço feito por um engenheiro de áudio, pago antecipadamente, com prazo e número de revisões informados na página do serviço. Os
-        arquivos são enviados por um link seu (Google Drive, WeTransfer e similares). Se você cancelar antes de o trabalho começar,
-        devolvemos o valor integral.
+        Serviços feitos por um profissional (produtor ou engenheiro de áudio), pagos antecipadamente, com prazo e número de revisões
+        informados na página de cada serviço. Os arquivos são enviados pelo app (guardados por 30 dias, acessíveis só a você e ao
+        profissional) ou por um link seu (Google Drive, WeTransfer e similares). Se você cancelar antes de o trabalho começar, devolvemos
+        o valor integral. Na Produção musical, a composição (letra e melodia) continua sua; o arranjo e a gravação feitos para o seu
+        pedido são entregues para você usar e lançar como quiser.
       </p>
 
-      <h2>7-A. Produção (Mix & Master IA, Produção da composição, Voz finalizada, VS Premium)</h2>
+      <h2>7-A. Projetos de Produção por IA (Mix & Master IA, Produção da composição, Voz finalizada, VS Premium) — vale para os projetos contratados até 18/12/2026, quando esses recursos deixaram de receber pedidos novos</h2>
       <ul className="list-disc pl-5">
         <li>
           São recursos novos, abertos a todos e marcados como “em desenvolvimento”: os resultados podem variar e continuam sendo

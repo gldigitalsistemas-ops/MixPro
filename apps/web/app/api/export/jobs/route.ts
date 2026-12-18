@@ -1,6 +1,7 @@
 import { withUser } from "@/lib/api";
 import { exportDeps, exportServerConfigured, failResponse, unavailableResponse } from "@/lib/export/server-deps";
 import { createJob } from "@/lib/export/server-jobs";
+import { storageDownResponse, storageHealth } from "@/lib/export/storage-health";
 
 /**
  * Cria um job de exportação no servidor. O corpo é o texto do ExportJob (validado de novo aqui);
@@ -17,6 +18,8 @@ export async function POST(req: Request) {
   return withUser(async (userId) => {
     // sem a fila configurada não cria job (ele ficaria parado com crédito reservado)
     if (!exportServerConfigured()) return unavailableResponse();
+    // armazenamento fora: nem reserva crédito nem pede o envio (o aparelho assume na hora)
+    if (!(await storageHealth()).ok) return storageDownResponse();
     let deps;
     try {
       deps = exportDeps();

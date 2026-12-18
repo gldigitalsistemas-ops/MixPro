@@ -9,7 +9,7 @@ const bodySchema = z.object({
   project_name: z.string().trim().min(1).max(120),
   genre: z.string().trim().max(60).optional(),
   bpm: z.number().int().min(40).max(300).optional(),
-  notes: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(8000).optional(),
   files_url: z.url().startsWith("https://").max(500),
 });
 

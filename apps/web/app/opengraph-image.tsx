@@ -15,7 +15,7 @@ export function OgCard({ kicker, title, highlight, footer }: { kicker: string; t
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        background: "linear-gradient(135deg, #2a1b4f 0%, #0b0b22 55%, #06061a 100%)",
+        background: "linear-gradient(135deg, #2a1610 0%, #0f1114 55%, #0a0b0d 100%)",
         color: "white",
         fontFamily: "sans-serif",
       }}
@@ -23,11 +23,11 @@ export function OgCard({ kicker, title, highlight, footer }: { kicker: string; t
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {[18, 40, 60, 32, 50, 24].map((h, i) => (
-            <div key={i} style={{ width: 8, height: h, borderRadius: 4, background: "linear-gradient(180deg, #d946ef, #3b82f6)" }} />
+            <div key={i} style={{ width: 8, height: h, borderRadius: 4, background: "linear-gradient(180deg, #ff8a3d, #ff3d5a)" }} />
           ))}
         </div>
         <div style={{ fontSize: 44, fontWeight: 800 }}>Mix Pro</div>
-        <div style={{ marginLeft: 24, fontSize: 26, color: "#c4b5fd", padding: "8px 20px", borderRadius: 999, border: "2px solid #7c3aed" }}>
+        <div style={{ marginLeft: 24, fontSize: 26, color: "#ffb08f", padding: "8px 20px", borderRadius: 999, border: "2px solid #ff6b2c" }}>
           {kicker}
         </div>
       </div>
@@ -36,10 +36,10 @@ export function OgCard({ kicker, title, highlight, footer }: { kicker: string; t
         <span style={{ color: "#ffe500" }}>{highlight}</span>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-        <div style={{ fontSize: 30, color: "#a3a3c8" }}>{footer}</div>
+        <div style={{ fontSize: 30, color: "#a3a09a" }}>{footer}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {bars.map((h, i) => (
-            <div key={i} style={{ width: 14, height: h, borderRadius: 7, background: "linear-gradient(180deg, #f0abfc, #93c5fd)" }} />
+            <div key={i} style={{ width: 14, height: h, borderRadius: 7, background: "linear-gradient(180deg, #ffc2a8, #ff9aa9)" }} />
           ))}
         </div>
       </div>

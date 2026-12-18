@@ -1,22 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -64 640 640">
   <defs>
-    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="138.2" x2="373.8" y1="0" y2="0">
-      <stop offset="0" stop-color="#d946ef"/>
-      <stop offset="0.5" stop-color="#7c3aed"/>
-      <stop offset="1" stop-color="#3b82f6"/>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#ff3d5a"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.7">
-      <stop offset="0" stop-color="#2a1660"/>
-      <stop offset="1" stop-color="#06061a"/>
-    </radialGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#glow)"/>
+  <rect x="-64" y="-64" width="640" height="640" fill="#111317"/>
+  <g stroke="#3a3e46" stroke-width="18" stroke-linecap="round">
+    <line x1="156" y1="120" x2="156" y2="392"/>
+    <line x1="256" y1="120" x2="256" y2="392"/>
+    <line x1="356" y1="120" x2="356" y2="392"/>
+  </g>
   <g fill="url(#g)">
-    <rect x="138.2" y="222.4" width="25.2" height="67.3" rx="12.6"/>
-    <rect x="180.3" y="180.3" width="25.2" height="151.4" rx="12.6"/>
-    <rect x="222.4" y="146.7" width="25.2" height="218.7" rx="12.6"/>
-    <rect x="264.4" y="197.1" width="25.2" height="117.8" rx="12.6"/>
-    <rect x="306.5" y="163.5" width="25.2" height="185.1" rx="12.6"/>
-    <rect x="348.5" y="213.9" width="25.2" height="84.1" rx="12.6"/>
+    <rect x="116" y="250" width="80" height="54" rx="20"/>
+    <rect x="216" y="150" width="80" height="54" rx="20"/>
+    <rect x="316" y="300" width="80" height="54" rx="20"/>
   </g>
 </svg>

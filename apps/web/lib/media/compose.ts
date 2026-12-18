@@ -122,7 +122,7 @@ export type AudiogramStyle = {
 };
 
 export const PALETTES: [string, string][] = [
-  ["#7c3aed", "#0b0b22"],
+  ["#ff6b2c", "#0f1114"],
   ["#db2777", "#1e1b4b"],
   ["#0891b2", "#0f172a"],
   ["#ea580c", "#1c1917"],
@@ -167,7 +167,7 @@ export function drawBeforeAfter(ctx: Ctx, W: number, H: number, t: number, split
   const y = H * 0.1;
   if (after) {
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, "#d946ef");
+    g.addColorStop(0, "#ff8a3d");
     g.addColorStop(1, "#6366f1");
     ctx.fillStyle = g;
   } else ctx.fillStyle = "rgba(20,20,20,0.78)";
@@ -219,8 +219,8 @@ export function drawWatermark(ctx: Ctx, W: number, H: number, fontFamily: string
   ctx.roundRect(x, y, w, h, h / 2);
   ctx.fill();
   const grad = ctx.createLinearGradient(x, 0, x + barsW, 0);
-  grad.addColorStop(0, "#d946ef");
-  grad.addColorStop(1, "#3b82f6");
+  grad.addColorStop(0, "#ff8a3d");
+  grad.addColorStop(1, "#ff3d5a");
   ctx.fillStyle = grad;
   [0.45, 0.9, 0.6, 0.8].forEach((f, i) => {
     const bh = h * 0.55 * f;
@@ -326,9 +326,9 @@ export function composeAudiogram(
   const cy = H * 0.5;
   const maxH = m * 0.32;
   const grad = ctx.createLinearGradient(W * 0.1, 0, W * 0.9, 0);
-  grad.addColorStop(0, "#f0abfc");
+  grad.addColorStop(0, "#ffc2a8");
   grad.addColorStop(0.5, "#ffffff");
-  grad.addColorStop(1, "#93c5fd");
+  grad.addColorStop(1, "#ff9aa9");
   ctx.fillStyle = grad;
   for (let i = 0; i < bars; i++) {
     const v = env[Math.max(0, frame - (bars - 1 - i))] ?? 0;

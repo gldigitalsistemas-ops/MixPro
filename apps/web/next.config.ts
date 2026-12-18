@@ -11,7 +11,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   async redirects() {
-    return [{ source: "/app/:path*", destination: "/estudio", permanent: false }];
+    return [
+      { source: "/app/:path*", destination: "/estudio", permanent: false },
+      // recursos retirados: links antigos levam ao lugar certo em vez de dar "página não encontrada"
+      { source: "/cover", destination: "/estudio", permanent: true },
+      { source: "/mixar", destination: "/producao", permanent: true },
+      { source: "/produzir", destination: "/producao", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -21,8 +27,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          // câmera e microfone só para o próprio site (Modo Cover grava o vídeo; o gravador de voz usa o microfone)
-          { key: "Permissions-Policy", value: "camera=(self), geolocation=(), microphone=(self)" },
+          // microfone só para o próprio site (gravador de voz dos projetos); câmera desligada
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
         ],
       },
       // o service worker nunca pode ficar preso no cache (senão uma versão velha continua no celular)

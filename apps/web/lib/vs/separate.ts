@@ -1,6 +1,7 @@
 "use client";
 
 import type { SeparateResponse } from "./separate.worker";
+import { AppUpdatedError, announceStale, newerVersionPublished } from "@/lib/stale";
 
 export type SeparateProgress =
   | { stage: "download"; value: number }
@@ -67,6 +68,10 @@ export async function separateStems(
   let w = await openWorker();
   // o worker nem abriu (cópia antiga no cache): tenta de novo buscando no servidor
   if (!w) w = await openWorker(Date.now().toString(36));
+  if (!w && (await newerVersionPublished())) {
+    announceStale();
+    throw new AppUpdatedError();
+  }
   if (!w) throw new Error(`Falha ao iniciar a separação (worker não abriu nem buscando no servidor) — ${await probeWorkerScript()}`);
   return run(w, left, right, onProgress, signal);
 }

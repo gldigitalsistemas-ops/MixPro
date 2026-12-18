@@ -38,7 +38,7 @@ export function buildReceipt(r: ReceiptInput, appUrl: string): { subject: string
 <table style="border-collapse:collapse;margin:12px 0"><tr><td style="padding:4px 12px 4px 0;color:#555">Pedido</td><td><strong>${esc(name)}</strong></td></tr>
 <tr><td style="padding:4px 12px 4px 0;color:#555">Valor</td><td><strong>${esc(paid)}</strong>${r.intro ? " (preço da 1ª experiência)" : ""}</td></tr>
 <tr><td style="padding:4px 12px 4px 0;color:#555">Número</td><td>${esc(r.orderId.slice(0, 8))}</td></tr></table>
-${link ? `<p><a href="${esc(link)}" style="background:#7c3aed;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Acompanhar e baixar</a></p>` : ""}
+${link ? `<p><a href="${esc(link)}" style="background:#ff6b2c;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Acompanhar e baixar</a></p>` : ""}
 <p style="color:#555;font-size:13px">Se algo não ficar como você esperava, <a href="${esc(wa)}">chame no WhatsApp ${SUPPORT_WHATSAPP_PRETTY}</a>: refazemos.</p></div>`;
   return { subject: `Pagamento recebido — ${name}`, text: lines.join("\n"), html };
 }

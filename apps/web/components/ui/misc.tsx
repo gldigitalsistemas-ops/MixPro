@@ -74,22 +74,26 @@ export function Chip({
 }
 
 export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+  // três faders de mesa de som em posições diferentes: a marca do Mix Pro
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <defs>
-          <linearGradient id="mp-g" x1="0" x2="1">
-            <stop offset="0" stopColor="#d946ef" />
-            <stop offset="0.5" stopColor="#7c3aed" />
-            <stop offset="1" stopColor="#3b82f6" />
-          </linearGradient>
-        </defs>
-        {[4, 9, 14, 19, 24, 29].map((x, i) => {
-          const h = [8, 18, 26, 14, 22, 10][i];
-          return <rect key={x} x={x - 1.5} y={16 - h / 2} width="3" height={h} rx="1.5" fill="url(#mp-g)" />;
-        })}
+        <rect width="32" height="32" rx="8" fill="#16181d" />
+        <g stroke="#3a3e46" strokeWidth="1.4" strokeLinecap="round">
+          <line x1="9.5" y1="7" x2="9.5" y2="25" />
+          <line x1="16" y1="7" x2="16" y2="25" />
+          <line x1="22.5" y1="7" x2="22.5" y2="25" />
+        </g>
+        {/* cores sólidas: um degradê com id fixo some quando há dois logos na página e o primeiro está oculto */}
+        <rect x="6.75" y="15.5" width="5.5" height="3.8" rx="1.4" fill="#ff8a3d" />
+        <rect x="13.25" y="9" width="5.5" height="3.8" rx="1.4" fill="#ff6b2c" />
+        <rect x="19.75" y="18.8" width="5.5" height="3.8" rx="1.4" fill="#ff3d5a" />
       </svg>
-      {!compact && <span className="font-display text-xl font-bold tracking-tight">Mix Pro</span>}
+      {!compact && (
+        <span className="font-display text-[19px] font-bold tracking-tight">
+          Mix<span className="text-primary">Pro</span>
+        </span>
+      )}
     </span>
   );
 }

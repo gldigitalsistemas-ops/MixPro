@@ -23,7 +23,7 @@ import type { CabIR, DrumKit, DrumLibraryItem } from "@/lib/drums/library";
 import { buildExportJob, composeChain, type ChainParts } from "@/lib/export/build-job";
 import { executeExportJob, FILE_GONE } from "@/lib/export/execute-job";
 import { rendersVideo } from "@/lib/export/look";
-import { runServerExport, serverEligible, ServerExportError } from "@/lib/export/server-client";
+import { runServerExport, serverEligible, serverExportDisabledNow, ServerExportError } from "@/lib/export/server-client";
 import { remuxVideoWithAudio } from "@/lib/media/remux";
 import { readableFile } from "@/lib/media/file-access";
 import { audioRef, editRef, resultRef, settingsRef } from "@/lib/export/refs";
@@ -164,11 +164,12 @@ export function ExportPanel(props: Props) {
       // trava: o p_ref do job tem de ser a mesma chave da tela (senão cobraria de novo quem já baixou)
       if (resultKey !== resultRef(settingsKey, target)) throw new Error("p_ref do pedido de exportação diferente da chave da tela");
       let out: { blob: Blob; filename: string } | undefined = unpaid.current?.key === resultKey ? unpaid.current.out : undefined;
-      if (!out && props.serverExport && serverEligible(job) && (target !== "video" || (media.kind === "video" && media.videoContainer === "mp4" && !rendersVideo(job)))) {
+      if (!out && props.serverExport && !serverExportDisabledNow() && serverEligible(job) && (target !== "video" || (media.kind === "video" && media.videoContainer === "mp4" && !rendersVideo(job)))) {
         const ctrl = new AbortController();
         serverAbort.current = ctrl;
         try {
-          const audio = await runServerExport(job, media, { signal: ctrl.signal, onPhase: (label, progress) => setPhase({ label, progress, server: true }) });
+          const source = (await readableFile(media.file)) ?? media.file;
+          const audio = await runServerExport(job, { file: source, kind: media.kind }, { signal: ctrl.signal, onPhase: (label, progress) => setPhase({ label, progress, server: true }) });
           if (target === "video") {
             const file = await readableFile(media.file);
             if (!file) throw new MediaError(FILE_GONE);

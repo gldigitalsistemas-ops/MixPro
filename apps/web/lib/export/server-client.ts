@@ -14,6 +14,8 @@ import { exportErrorInfo } from "./error-messages";
 import { MAX_INPUT_BYTES } from "./server-limits";
 import { validateServerJob } from "./server-validate";
 
+let enabledCache: boolean | null = null;
+
 export class ServerExportError extends Error {
   constructor(
     public code: string,
@@ -31,8 +33,14 @@ const fromCode = (code: string) => {
   return new ServerExportError(code, i.message, i.device);
 };
 
-/** Falha de rede: o servidor não foi alcançado, o aparelho assume. */
-const offline = () => new ServerExportError("CAPACITY", "Sem conexão com o servidor. Vamos processar neste aparelho.", true);
+/**
+ * O servidor (ou o armazenamento) não foi alcançado: o aparelho assume. Nesta sessão o app não tenta o
+ * servidor de novo, para a próxima exportação não esperar a mesma falha.
+ */
+const offline = () => {
+  enabledCache = false;
+  return new ServerExportError("CAPACITY", "Não deu para usar o servidor agora. Vamos processar neste aparelho.", true);
+};
 
 export type ServerHooks = {
   onPhase: (label: string, progress: number) => void;
@@ -45,7 +53,6 @@ export type ServerHooks = {
   maxWaitMs?: number;
 };
 
-let enabledCache: boolean | null = null;
 /** O servidor está configurado e liberado para esta conta? Em erro, não: o aparelho processa. */
 export async function fetchServerExportEnabled(fetchFn: typeof fetch = fetch): Promise<boolean> {
   if (enabledCache !== null) return enabledCache;
@@ -57,6 +64,8 @@ export async function fetchServerExportEnabled(fetchFn: typeof fetch = fetch): P
   }
   return enabledCache;
 }
+/** O servidor falhou nesta sessão: a próxima exportação vai direto para o aparelho. */
+export const serverExportDisabledNow = () => enabledCache === false;
 export const resetServerExportEnabled = () => {
   enabledCache = null;
 };

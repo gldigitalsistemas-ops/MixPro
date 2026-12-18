@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { Download, FileArchive, Headphones, Music2, Pause, Play, RotateCcw, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,9 +25,7 @@ import { SeparateAbort, separateStems, type SeparateProgress } from "@/lib/vs/se
 import { clearVS, loadVS, peekVS, saveVS } from "@/lib/vs/store";
 import { clickTrack, trackBeats, type Beats } from "@/lib/vs/tempo";
 import { loadPremiumStems, PREMIUM_IDS, separateOnServer } from "@/lib/vs/server";
-import { createProject, projectState, startPreview } from "@/lib/premium/client";
-import { Price, usePublicCatalog } from "@/components/premium/hub";
-import { DevBadge } from "@/components/premium/explainer";
+import { projectState } from "@/lib/premium/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ToolError } from "@/lib/tools/client";
 import { DEFAULT_TOOL_COSTS, parseToolCosts, type ToolCosts } from "@mixpro/contracts";
@@ -137,8 +134,6 @@ export function VSStudio() {
   // VS Premium pago: abre as 7 faixas do projeto (/vs?projeto=<id>)
   const search = useSearchParams();
   const router = useRouter();
-  const catalog = usePublicCatalog();
-  const premiumOn = catalog.items.find((i) => i.id === "vs_premium")?.enabled !== false;
   const projectParam = search.get("projeto");
   useEffect(() => {
     if (!projectParam || !/^[0-9a-f-]{36}$/.test(projectParam)) return;
@@ -167,25 +162,6 @@ export function VSStudio() {
     };
   }, [projectParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** VS Premium: cria o projeto e a prévia grátis das 7 faixas (30 s); o pagamento libera a música inteira. */
-  const premiumInput = useRef<HTMLInputElement>(null);
-  const [premiumBusy, setPremiumBusy] = useState<number | null>(null);
-  async function openPremium(file: File) {
-    if (!(await requireLogin("Entre na sua conta para criar o VS Premium. A prévia é grátis."))) return;
-    setPremiumBusy(0);
-    try {
-      const { fileDuration, toolUpload } = await import("@/lib/tools/client");
-      const d = await fileDuration(file);
-      if (!d) throw new Error("Não conseguimos ler esse arquivo. Envie em MP3, WAV, M4A ou vídeo.");
-      const blob = await toolUpload(file);
-      const id = await createProject("vs_premium", [{ file: blob, name: file.name }], (v) => setPremiumBusy(v * 100), { title: file.name.replace(/\.[^.]+$/, "") });
-      await startPreview(id, { format: "wav", durations: [Math.ceil(d * 100) / 100] });
-      router.push(`/premium/${id}`);
-    } catch (e) {
-      toast.error((e as Error).message);
-      setPremiumBusy(null);
-    }
-  }
 
   const player = useMemo(() => new VSPlayer(), []);
   useEffect(() => () => player.dispose(), [player]);
@@ -558,43 +534,6 @@ export function VSStudio() {
           <span className="font-semibold">Escolher música ou áudio</span>
           <span className="text-xs text-muted">MP3, WAV, M4A ou vídeo · até {MAX_MINUTES} minutos</span>
         </button>
-        <div id="premium" className={cn("flex flex-col gap-3 rounded-3xl border p-5", search.get("premium") ? "border-amber-400/60 bg-amber-400/5" : "border-border")}>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-display text-lg font-semibold">VS Premium 7 faixas</p>
-            <DevBadge />
-          </div>
-          <p className="text-sm text-muted">
-            Separação de estúdio com a melhor precisão do mercado: <strong className="text-text">voz, bateria, baixo, guitarra, violão, teclado e outros</strong>{" "}
-            (efeitos, loops, cordas…) em faixas separadas, mais o clique. Ouça 30 segundos das 7 faixas grátis antes de pagar.
-          </p>
-          {premiumOn ? (
-            <>
-              <Price cat={catalog} id="vs_premium" />
-              <input
-                ref={premiumInput}
-                type="file"
-                accept={accept}
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void openPremium(f);
-                }}
-              />
-              {premiumBusy !== null ? (
-                <ProgressBar value={premiumBusy} label="Enviando a música" />
-              ) : (
-                <Button className="self-start" onClick={() => premiumInput.current?.click()}>
-                  Ouvir a prévia grátis das 7 faixas
-                </Button>
-              )}
-            </>
-          ) : (
-            <p className="rounded-2xl bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
-              <strong>Em breve.</strong> Estamos finalizando o VS Premium. Enquanto isso, aproveite a criação do VS acima: voz, bateria, baixo e
-              instrumentos separados, com clique, mixer e exportação.
-            </p>
-          )}
-        </div>
         <ul className="grid gap-2 text-sm text-muted sm:grid-cols-2">
           <li>🎤 Voz, 🥁 bateria, 🎸 baixo e 🎹 instrumentos em pistas separadas</li>
           <li>⏱️ Clique gerado no andamento real da música</li>
@@ -768,14 +707,6 @@ export function VSStudio() {
           </Button>
         </div>
       </Card>
-
-      <Link href="/cover" className="glass flex items-center justify-between gap-3 rounded-3xl border border-violet-400/40 p-4 hover:bg-white/5">
-        <span>
-          <span className="block font-semibold">🎥 Gravar meu cover com este VS</span>
-          <span className="text-xs text-muted">Toque por cima da música e receba o vídeo pronto para o Instagram, com som de estúdio.</span>
-        </span>
-        <span className="text-sm font-semibold text-violet-200">Abrir</span>
-      </Link>
 
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="font-display text-lg font-semibold">Baixar</h2>

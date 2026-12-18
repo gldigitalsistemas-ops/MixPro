@@ -16,7 +16,7 @@ export default async function AdminProOrders() {
       .select("id, project_name, status, created_at, due_date, user_id, profiles(display_name)")
       .order("created_at", { ascending: false })
       .limit(200),
-    admin.from("pro_services").select("id, name, description, price_brl, delivery_days, max_revisions, max_stems, active").order("position"),
+    admin.from("pro_services").select("*").order("position"),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
   ]);
   const emails = new Map((authList?.users ?? []).map((u) => [u.id, u.email ?? ""]));

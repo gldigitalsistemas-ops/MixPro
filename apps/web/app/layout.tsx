@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat, Sora } from "next/font/google";
+import { Inter, Montserrat, Space_Grotesk } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
 import { PwaSetup } from "@/components/pwa/pwa";
 import { EngagementPrompt } from "@/components/pwa/engagement";
@@ -8,7 +8,7 @@ import { ErrorReporter } from "@/components/errors/error-reporter";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
+const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
 /** Fonte das legendas (desenhadas em canvas). */
 const montserrat = Montserrat({ variable: "--font-caption", subsets: ["latin"], weight: ["700", "800", "900"], display: "swap" });
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06061a",
+  themeColor: "#0a0b0d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${sora.variable} ${montserrat.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${grotesk.variable} ${montserrat.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
         <PwaSetup />

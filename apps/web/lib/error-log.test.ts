@@ -23,7 +23,9 @@ test("navegador e sistema: no iPhone todo navegador é motor Safari", () => {
 test("causa provável a partir da mensagem", () => {
   const env = detectEnv(UA.chromeIos);
   assert.match(probableCause("RangeError: Array buffer allocation failed", "exportar", "erro", env), /memória/);
-  assert.match(probableCause("ChunkLoadError: Loading chunk 12 failed", "app", "erro", env), /versão antiga/);
+  assert.match(probableCause("ChunkLoadError: Loading chunk 12 failed", "app", "erro", env), /antes de um deploy/);
+  assert.match(probableCause("Uncaught NetworkError: Failed to execute 'importScripts' on 'WorkerGlobalScope'", "app", "erro", env), /antes de um deploy/);
+  assert.match(probableCause("ServerExportError: Não deu para usar o servidor agora.", "exportar", "aviso", env), /servidor de exportação/);
   assert.match(probableCause("TypeError: Failed to fetch", "legendas", "erro", env), /Internet/);
   assert.match(probableCause("A página fechou", "gerar legendas", "queda", detectEnv(UA.instagram)), /Instagram/);
   assert.match(probableCause("x is not a function", "app", "erro", env), /Erro inesperado/);

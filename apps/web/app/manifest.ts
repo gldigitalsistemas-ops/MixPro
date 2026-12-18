@@ -17,8 +17,8 @@ export default function manifest(): MetadataRoute.Manifest & ShareTarget {
     start_url: "/estudio",
     scope: "/",
     display: "standalone",
-    background_color: "#06061a",
-    theme_color: "#06061a",
+    background_color: "#0a0b0d",
+    theme_color: "#0a0b0d",
     orientation: "portrait-primary",
     categories: ["music", "photo", "video", "utilities"],
     icons: [
