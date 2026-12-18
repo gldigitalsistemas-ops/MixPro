@@ -244,7 +244,7 @@ export default async function Landing() {
         </nav>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-6 md:grid-cols-[1.15fr_1fr] md:px-8 md:pt-14">
           <div className="flex flex-col gap-6">
             <span className="inline-flex items-center gap-2 self-start rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs text-primary-soft">
