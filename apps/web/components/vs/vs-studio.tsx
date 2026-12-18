@@ -24,7 +24,10 @@ import { VSPlayer } from "@/lib/vs/player";
 import { SeparateAbort, separateStems, type SeparateProgress } from "@/lib/vs/separate";
 import { clearVS, loadVS, peekVS, saveVS } from "@/lib/vs/store";
 import { clickTrack, trackBeats, type Beats } from "@/lib/vs/tempo";
-import { loadPremiumStems, PREMIUM_IDS, separateOnServer } from "@/lib/vs/server";
+import { loadPremiumStems, loadStemsJob, PREMIUM_IDS, separateOnServer, stemsJob } from "@/lib/vs/server";
+import { markVSJobOpened, rememberVSJob, unopenedVSJobs } from "@/lib/vs/pending";
+import { isLocalProjectId, LOCAL_RETENTION_DAYS } from "@/lib/projects/rules";
+import Link from "next/link";
 import { projectState } from "@/lib/premium/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ToolError } from "@/lib/tools/client";
@@ -104,7 +107,9 @@ export function VSStudio() {
   const [from, setFrom] = useState(0);
   const [paid, setPaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [saved, setSaved] = useState<{ name: string; savedAt: number } | null>(null);
+  const [saved, setSaved] = useState<{ id: string; name: string; savedAt: number } | null>(null);
+  /** Separação que ficou rodando no servidor (a pessoa saiu antes de terminar). */
+  const [serverJob, setServerJob] = useState<{ jobId: string; name: string; ready: boolean } | null>(null);
   const [isolated] = useState(() => typeof window !== "undefined" && window.crossOriginIsolated);
   const [costs, setCosts] = useState<ToolCosts>(DEFAULT_TOOL_COSTS);
   useEffect(() => {
@@ -129,12 +134,27 @@ export function VSStudio() {
 
   useEffect(() => {
     void peekVS().then(setSaved);
+    // separação que ficou no servidor quando a pessoa saiu: oferece abrir (ou avisa que ainda está rodando)
+    const pending = unopenedVSJobs()[0];
+    if (pending)
+      void stemsJob(pending.jobId).then((j) => {
+        if (!j || j.status === "failed" || j.status === "expired" || (j.status === "done" && !j.outputs?.length)) markVSJobOpened(pending.jobId);
+        else setServerJob({ jobId: pending.jobId, name: pending.name, ready: j.status === "done" });
+      });
   }, []);
 
   // VS Premium pago: abre as 7 faixas do projeto (/vs?projeto=<id>)
   const search = useSearchParams();
   const router = useRouter();
   const projectParam = search.get("projeto");
+  const openParam = search.get("abrir");
+  const jobParam = search.get("job");
+  useEffect(() => {
+    if (isLocalProjectId(openParam)) void restore(openParam);
+    else if (jobParam && /^[0-9a-f-]{36}$/.test(jobParam)) void openJob(jobParam);
+    else return;
+    router.replace("/vs");
+  }, [openParam, jobParam]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!projectParam || !/^[0-9a-f-]{36}$/.test(projectParam)) return;
     let alive = true;
@@ -251,9 +271,11 @@ export function VSStudio() {
     setFrom(Math.max(0, Math.min(seconds - PREVIEW_S, seconds * 0.3)));
     setPhase({ kind: "ready" });
     trackEvent("vs_separated", { seconds: Math.round(seconds), threads, bpm: b.bpm, via });
-    const err = await saveVS({ name: file.name, key, savedAt: Date.now(), sampleRate: SR, beats: b, stems: separated, paid: via !== "aparelho", ids: stemIds });
-    if (err) reportError("vs-salvar", err, { severity: "aviso", context: { segundos: Math.round(seconds) } });
-    else setSaved({ name: file.name, savedAt: Date.now() });
+    const r = await saveVS({ name: file.name, key, savedAt: Date.now(), sampleRate: SR, beats: b, stems: separated, paid: via !== "aparelho", ids: stemIds });
+    if ("error" in r) {
+      reportError("vs-salvar", r.error, { severity: "aviso", context: { segundos: Math.round(seconds) } });
+      toast.info("Não deu para salvar este VS no aparelho (pouco espaço). Baixe as pistas antes de sair.");
+    } else setSaved({ id: r.id, name: file.name, savedAt: Date.now() });
   }
 
   /** Padrão: separa no servidor (qualquer aparelho). Se o servidor estiver fora do ar, usa o computador. */
@@ -268,9 +290,15 @@ export function VSStudio() {
     let fallback = false;
     try {
       setPhase({ kind: "server", label: "Preparando…", progress: 0 });
-      const res = await separateOnServer(file, MAX_MINUTES * 60, (label, progress) => setPhase({ kind: "server", label, progress }), ctrl.signal);
+      let jobId: string | null = null;
+      const res = await separateOnServer(file, MAX_MINUTES * 60, (label, progress) => setPhase({ kind: "server", label, progress }), ctrl.signal, (id) => {
+        // já na fila: termina mesmo se a pessoa sair; ao voltar, o VS oferece abrir
+        jobId = id;
+        rememberVSJob(id, file.name);
+      });
       void refresh();
       await finish(file, res.stems, "servidor", 0);
+      if (jobId) markVSJobOpened(jobId);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setPhase(stems ? { kind: "ready" } : { kind: "idle" });
@@ -351,9 +379,25 @@ export function VSStudio() {
     }
   }
 
-  async function restore() {
-    const v = await loadVS();
-    if (!v) return toast.error("A separação salva não está mais no aparelho.");
+  /** Abre uma separação que terminou no servidor depois que a pessoa saiu (créditos já cobrados). */
+  async function openJob(jobId: string, name?: string) {
+    if (phase.kind === "decoding" || phase.kind === "separating" || phase.kind === "server") return;
+    const title = name ?? unopenedVSJobs().find((p) => p.jobId === jobId)?.name ?? "VS separado no servidor";
+    setServerJob(null);
+    setPhase({ kind: "server", label: "Abrindo as pistas…", progress: 90 });
+    try {
+      const st = await loadStemsJob(jobId, (label, progress) => setPhase({ kind: "server", label, progress }));
+      await finish({ name: title, size: 0, lastModified: parseInt(jobId.replace(/-/g, "").slice(0, 10), 16) }, st, "servidor", 0);
+      markVSJobOpened(jobId);
+    } catch (e) {
+      toast.error(e instanceof ToolError ? e.message : "Não foi possível abrir essa separação agora.");
+      setPhase(stems ? { kind: "ready" } : { kind: "idle" });
+    }
+  }
+
+  async function restore(id?: string) {
+    const v = await loadVS(id ?? saved?.id);
+    if (!v) return toast.error("Esse VS não está mais salvo neste aparelho.");
     setName(v.name);
     setFileKey(v.key);
     const restoredIds = v.ids ?? [...STEMS];
@@ -495,21 +539,56 @@ export function VSStudio() {
             ouve e baixa as pistas para tocar ao vivo.
           </p>
         </div>
+        {serverJob && (
+          <div className="flex flex-col gap-3 rounded-3xl border border-violet-400/40 bg-primary/10 p-4 sm:flex-row sm:items-center">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">
+                {serverJob.ready ? `A separação de “${serverJob.name}” ficou pronta.` : `Ainda separando “${serverJob.name}” no servidor.`}
+              </span>
+              <span className="block text-xs text-muted">
+                {serverJob.ready ? "Os créditos já foram usados: abrir não cobra de novo." : "Ela continua mesmo com o app fechado. Volte em alguns minutos."}
+              </span>
+            </span>
+            <span className="flex gap-2">
+              {serverJob.ready && (
+                <Button size="sm" onClick={() => void openJob(serverJob.jobId, serverJob.name)}>
+                  Abrir
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  if (serverJob.ready) markVSJobOpened(serverJob.jobId);
+                  setServerJob(null);
+                }}
+              >
+                {serverJob.ready ? "Agora não" : "Ok"}
+              </Button>
+            </span>
+          </div>
+        )}
         {saved && (
           <div className="flex flex-col gap-3 rounded-3xl border border-violet-400/40 bg-primary/10 p-4 sm:flex-row sm:items-center">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">Abrir o VS de “{saved.name}”?</span>
-              <span className="block text-xs text-muted">Já separado e salvo neste aparelho.</span>
+              <span className="block text-xs text-muted">
+                Já separado e salvo neste aparelho por {LOCAL_RETENTION_DAYS} dias. Todos ficam em{" "}
+                <Link href="/projetos" className="underline">
+                  Meus projetos
+                </Link>
+                .
+              </span>
             </span>
             <span className="flex gap-2">
-              <Button size="sm" onClick={restore}>
+              <Button size="sm" onClick={() => void restore()}>
                 Abrir
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  void clearVS();
+                  void clearVS(saved.id);
                   setSaved(null);
                 }}
               >

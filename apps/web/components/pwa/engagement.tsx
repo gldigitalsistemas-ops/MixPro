@@ -129,7 +129,7 @@ export function EngagementPrompt() {
     >
       <div className="glass flex flex-col gap-3 rounded-2xl border border-violet-400/30 p-4 shadow-2xl">
         <div className="flex items-start gap-3">
-          <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="size-10 rounded-xl" />
+          <Image src="/icons/icon-192.png" alt="" width={40} height={40} unoptimized className="size-10 rounded-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Leve o Mix Pro com você</p>
             <p className="text-xs text-muted">Abra direto da tela inicial e receba um lembrete por dia para deixar seus áudios com som de estúdio.</p>

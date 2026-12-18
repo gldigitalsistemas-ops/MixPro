@@ -22,9 +22,9 @@ export default function manifest(): MetadataRoute.Manifest & ShareTarget {
     orientation: "portrait-primary",
     categories: ["music", "photo", "video", "utilities"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-192.png?v=3", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png?v=3", sizes: "512x512", type: "image/png" },
+      { src: "/icons/icon-maskable-512.png?v=3", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     // Android: aparece no menu "Compartilhar" da galeria depois de instalado
     share_target: {

@@ -14,6 +14,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { formatDateTime, formatDuration } from "@/lib/cn";
 import { ToolJobsList } from "./tool-jobs";
 import { PremiumProjectsList } from "./premium-projects";
+import { LocalProjectsList } from "./local-projects";
+import { ProOrdersList } from "./pro-orders";
+import { LOCAL_RETENTION_DAYS } from "@/lib/projects/rules";
 
 type Row = {
   id: string;
@@ -161,20 +164,28 @@ export function ProjectsView() {
 
   if (!user)
     return (
-      <Card className="flex flex-col items-start gap-3 p-6">
+      <div className="flex flex-col gap-4">
         <h1 className="font-display text-2xl font-semibold">Meus projetos</h1>
-        <p className="text-sm text-muted">Entre na sua conta para ver o que você processou.</p>
-        <Button onClick={() => void requireLogin("Entre para ver seus projetos.")}>Entrar</Button>
-      </Card>
+        <LocalProjectsList />
+        <Card className="flex flex-col items-start gap-3 p-6">
+          <p className="text-sm text-muted">Entre na sua conta para ver também o que você processou no servidor e os seus pedidos.</p>
+          <Button onClick={() => void requireLogin("Entre para ver seus projetos.")}>Entrar</Button>
+        </Card>
+      </div>
     );
 
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="font-display text-2xl font-semibold">Meus projetos</h1>
-        <p className="text-sm text-muted">Seus áudios e vídeos tratados. Os processados no servidor ficam disponíveis para baixar de novo por 24 horas (30 dias no Plano Pro).</p>
+        <p className="text-sm text-muted">
+          Tudo que você começou e terminou no Mix Pro. O que está em andamento fica salvo neste aparelho por {LOCAL_RETENTION_DAYS} dias; os resultados
+          processados no servidor ficam para baixar de novo por 24 horas (30 dias no Plano Pro); os pedidos com profissional ficam na sua conta.
+        </p>
       </div>
 
+      <LocalProjectsList />
+      <ProOrdersList />
       <PremiumProjectsList />
       <ToolJobsList />
 
@@ -184,7 +195,7 @@ export function ProjectsView() {
         </p>
       ) : rows.length === 0 && device.length === 0 ? (
         <Card className="flex flex-col items-start gap-3 p-6">
-          <p className="text-sm text-muted">Nada por aqui ainda. Quando você processar um áudio no servidor, ele aparece nesta lista.</p>
+          <p className="text-sm text-muted">Nenhuma exportação ainda. Quando você exportar um áudio ou vídeo, ele aparece aqui.</p>
           <Link href="/estudio" className="text-sm text-violet-300 underline">
             Ir para o Estúdio
           </Link>

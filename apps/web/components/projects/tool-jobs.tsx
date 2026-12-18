@@ -9,6 +9,8 @@ import { ProgressBar } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/cn";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { vsJobName } from "@/lib/vs/pending";
+import Link from "next/link";
 
 type Row = {
   id: string;
@@ -122,7 +124,10 @@ export function ToolJobsList() {
                     <Wand2 className="size-5" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{NAMES[r.tool] ?? r.tool}</p>
+                    <p className="truncate text-sm font-semibold">
+                      {NAMES[r.tool] ?? r.tool}
+                      {r.tool === "stems" && vsJobName(r.id) ? ` · ${vsJobName(r.id)}` : ""}
+                    </p>
                     <p className="text-xs text-muted">
                       {formatDateTime(r.created_at)}
                       {r.credits ? ` · ${r.credits} crédito${r.credits > 1 ? "s" : ""}` : ""}
@@ -133,6 +138,11 @@ export function ToolJobsList() {
                 </div>
                 {r.status === "running" && <ProgressBar value={r.progress} label="Processando" />}
                 <div className="flex flex-wrap gap-2">
+                  {alive && r.tool === "stems" && (
+                    <Link href={`/vs?job=${r.id}`} className="bg-brand inline-flex h-9 items-center rounded-xl px-4 text-sm font-semibold text-white">
+                      Abrir no VS
+                    </Link>
+                  )}
                   {alive &&
                     r.outputs.map((o, i) => (
                       <Button key={o.name} size="sm" variant={o.name.endsWith(".zip") ? "primary" : "secondary"} disabled={busy === `${r.id}:${i}`} onClick={() => void download(r, i)}>

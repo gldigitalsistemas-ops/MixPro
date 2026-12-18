@@ -136,7 +136,13 @@ export default function Help() {
       <h2>Perguntas rápidas</h2>
       <ul className="list-disc pl-5">
         <li>
-          <strong className="text-text">Meus arquivos ficam guardados?</strong> Na Produção, por 30 dias no seu Cofre, para baixar e pedir revisões; depois são apagados. Veja a{" "}
+          <strong className="text-text">Se eu parar no meio, perco o que fiz?</strong> Não. Tudo que você começa no Estúdio e no VS vira um projeto em
+          Meus projetos e fica salvo no seu aparelho por 7 dias desde a última mudança: toque em Continuar para voltar de onde parou. O que roda no
+          servidor (ferramentas e separação do VS) termina mesmo com o app fechado e aparece lá também. O que você preencher num pedido de Produção ou
+          Mixagem fica guardado até enviar.
+        </li>
+        <li>
+          <strong className="text-text">Meus arquivos ficam guardados?</strong> Nos pedidos com profissional, por 30 dias, para baixar e pedir revisões; depois são apagados. Veja a{" "}
           <Link href="/privacidade" className="underline">
             Política de Privacidade
           </Link>

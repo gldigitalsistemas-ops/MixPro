@@ -57,6 +57,8 @@ export type ToolHooks = {
   xhr?: () => XMLHttpRequest;
   sleep?: (ms: number) => Promise<void>;
   maxWaitMs?: number;
+  /** Chamado quando o job já está na fila do servidor: ele termina mesmo se a página fechar. */
+  onQueued?: (jobId: string) => void;
 };
 
 export type ToolResult = { jobId: string; credits: number; outputs: { name: string; bytes: number; url: string }[]; measures: Record<string, unknown> | null; expiresAt: string };
@@ -117,6 +119,7 @@ export async function runToolJob(tool: ToolId, params: Record<string, unknown>, 
     aborted();
     await call(fetchFn, `/api/tools/jobs/${id}/start`, { method: "POST" });
     queued = true;
+    h.onQueued?.(id);
     const started = Date.now();
     const maxWait = h.maxWaitMs ?? 32 * 60_000;
     for (;;) {

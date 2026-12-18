@@ -32,7 +32,7 @@ async function decode(url: string, signal?: AbortSignal): Promise<[Int16Array, I
 
 export type ServerStems = { stems: Int16Array[][]; credits: number };
 
-export async function separateOnServer(file: File, maxSeconds: number, onPhase: ToolHooks["onPhase"], signal?: AbortSignal): Promise<ServerStems> {
+export async function separateOnServer(file: File, maxSeconds: number, onPhase: ToolHooks["onPhase"], signal?: AbortSignal, onQueued?: (jobId: string) => void): Promise<ServerStems> {
   onPhase("Lendo a música…", 0);
   const duration = await fileDuration(file);
   if (!duration) throw new ToolError("UNSUPPORTED_FORMAT", "Não conseguimos ler esse arquivo. Envie em MP3, WAV, M4A ou vídeo.");
@@ -42,10 +42,16 @@ export async function separateOnServer(file: File, maxSeconds: number, onPhase: 
   const res = await runToolJob("stems", { format: "m4a", durations: [Math.ceil(duration * 100) / 100] }, [blob], {
     onPhase: (label, p) => onPhase(label, Math.min(90, p * 0.9)),
     signal,
+    onQueued,
   });
+  return { stems: await stemsFromOutputs(res.outputs, onPhase, signal), credits: res.credits };
+}
+
+/** As 4 pistas de um job "stems" pronto (M4A) em 44,1 kHz, do mesmo tamanho. */
+async function stemsFromOutputs(outputs: { name: string; url: string }[], onPhase: ToolHooks["onPhase"], signal?: AbortSignal): Promise<Int16Array[][]> {
   const stems: Int16Array[][] = [];
   for (const [i, s] of STEMS.entries()) {
-    const out = res.outputs.find((o) => o.name.startsWith(`${SERVER_NAME[s]}.`));
+    const out = outputs.find((o) => o.name.startsWith(`${SERVER_NAME[s]}.`));
     if (!out) throw new ToolError("INTERNAL", "O servidor não devolveu todas as pistas. Tente de novo; nenhum crédito extra será usado.");
     onPhase(`Baixando as pistas (${i + 1} de ${STEMS.length})…`, 90 + (i / STEMS.length) * 10);
     stems.push(await decode(out.url, signal));
@@ -60,7 +66,25 @@ export async function separateOnServer(file: File, maxSeconds: number, onPhase: 
       return p;
     }),
   );
-  return { stems: even, credits: res.credits };
+  return even;
+}
+
+export type StemsJob = { status: "queued" | "running" | "done" | "failed" | "expired"; progress: number; outputs: { name: string; url: string }[] };
+
+/** Situação de um job de separação (para continuar um VS que ficou separando no servidor). */
+export async function stemsJob(jobId: string): Promise<StemsJob | null> {
+  const res = await fetch(`/api/tools/jobs/${jobId}`, { cache: "no-store" }).catch(() => null);
+  if (!res?.ok) return null;
+  return (await res.json().catch(() => null)) as StemsJob | null;
+}
+
+/** Abre as pistas de uma separação que terminou no servidor (créditos já cobrados na entrega). */
+export async function loadStemsJob(jobId: string, onPhase: ToolHooks["onPhase"], signal?: AbortSignal): Promise<Int16Array[][]> {
+  const job = await stemsJob(jobId);
+  if (!job) throw new ToolError("INTERNAL", "Não encontramos essa separação. Veja em Meus projetos.");
+  if (job.status === "queued" || job.status === "running") throw new ToolError("RUNNING", "A separação ainda está rodando no servidor. Volte em alguns minutos.");
+  if (job.status !== "done" || !job.outputs?.length) throw new ToolError("EXPIRED", "As pistas dessa separação não estão mais disponíveis. Separe a música de novo.");
+  return stemsFromOutputs(job.outputs, onPhase, signal);
 }
 
 /** Ordem e nomes das 7 faixas do VS Premium (saídas "play-<id>.m4a" do serviço). */

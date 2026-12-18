@@ -32,7 +32,9 @@ import { NOISE_AMOUNT, NoiseSelector, type NoiseLevel } from "./noise-selector";
 import { PresetPicker } from "./preset-picker";
 import { StudioTour } from "./tour";
 import { CustomizePanel } from "./customize-panel";
-import { clearSession, loadSession, saveSessionFile, saveSessionState, type SavedSession } from "@/lib/session-store";
+import { findSessionFor, latestSession, leaveSession, loadSession, resumeSessionProject, saveSessionFile, saveSessionState, type SavedSession } from "@/lib/session-store";
+import { isLocalProjectId, LOCAL_RETENTION_DAYS } from "@/lib/projects/rules";
+import Link from "next/link";
 import { beginTask, reportError, setErrorContext } from "@/lib/error-log";
 import { InAppWarning } from "./in-app-warning";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -437,10 +439,22 @@ export function Studio() {
     toast.success("Edição recuperada. Continue de onde parou.");
   }
 
-  async function openFile(file: File, restore?: Record<string, unknown> | null) {
+  /**
+   * Abre um arquivo como projeto. `projectId`: continuar um projeto salvo. Sem ele, se este mesmo arquivo já tem
+   * um projeto no aparelho, continua esse (com as escolhas salvas); senão, cria um projeto novo depois de abrir.
+   */
+  async function openFile(file: File, restore?: Record<string, unknown> | null, projectId?: string) {
     setResume(null);
-    // arquivo novo: a edição salva anterior deixa de valer
-    if (!restore) void clearSession();
+    let project = projectId ?? null;
+    if (!project) {
+      const prev = await findSessionFor(file).catch(() => null);
+      if (prev) {
+        project = prev.id;
+        restore = restore ?? prev.state;
+      }
+    }
+    if (project) resumeSessionProject(project);
+    else leaveSession();
     const endTask = beginTask("abrir", "abrir o arquivo", { tamanho_mb: Math.round(file.size / 1e6), tipo: file.type || file.name.split(".").pop() });
     setLoading(0);
     setMedia(null);
@@ -496,7 +510,7 @@ export function Studio() {
         conteudo: setup?.kind,
       });
       // guarda o arquivo no aparelho depois de aberto (gravar junto com a decodificação pesava no celular)
-      if (!restore) {
+      if (!project) {
         setTimeout(() => {
           void saveSessionFile(file).then((err) => err && reportError("salvar-edicao", err, { severity: "aviso", context: { tamanho_mb: Math.round(file.size / 1e6) } }));
         }, 1500);
@@ -558,10 +572,20 @@ export function Studio() {
 
   useEffect(() => {
     if (window.location.search.includes("compartilhado=1")) return;
-    loadSession()
+    // /estudio?abrir=<projeto>: veio de Meus projetos, abre direto
+    const wanted = new URLSearchParams(window.location.search).get("abrir");
+    if (isLocalProjectId(wanted)) {
+      window.history.replaceState(null, "", window.location.pathname);
+      void loadSession(wanted).then((sess) => {
+        if (sess) void openFile(sess.file, sess.state, sess.id);
+        else toast.error("Esse projeto não está mais salvo neste aparelho.");
+      });
+      return;
+    }
+    latestSession()
       .then((sess) => sess && setResume(sess))
       .catch(() => {});
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- só ao abrir a página
 
   // Prévia do trecho com o preset atual (cancela a anterior se o usuário trocar rápido)
   useEffect(() => {
@@ -813,22 +837,23 @@ export function Studio() {
                 <span className="block text-sm font-semibold">Continuar a edição de “{resume.file.name}”?</span>
                 <span className="block text-xs text-muted">
                   Salva no seu aparelho em {new Date(resume.savedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TIME_ZONE })}: preset, legendas,
-                  imagem, capa e post.
+                  imagem, capa e post. Todos os seus projetos ficam em{" "}
+                  <Link href="/projetos" className="underline">
+                    Meus projetos
+                  </Link>{" "}
+                  por {LOCAL_RETENTION_DAYS} dias.
                 </span>
               </span>
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => void openFile(resume.file, resume.state)}>
+                <Button size="sm" onClick={() => void openFile(resume.file, resume.state, resume.id)}>
                   Continuar
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => {
-                    setResume(null);
-                    void clearSession();
-                  }}
+                  onClick={() => setResume(null)}
                 >
-                  Descartar
+                  Agora não
                 </Button>
               </div>
             </div>

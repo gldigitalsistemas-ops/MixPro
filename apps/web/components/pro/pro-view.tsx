@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, ChevronRight, Headphones, Link2, MessageCircle, Mic2, RotateCcw, Sparkles, Upload } from "lucide-react";
@@ -97,6 +97,10 @@ async function loadServices(kind: ProKind): Promise<Service[]> {
   return (all.data as Service[]) ?? [];
 }
 
+/** Campos de texto do pedido guardados no aparelho até o envio (os arquivos precisam ser escolhidos de novo). */
+const DRAFT_FIELDS = ["project_name", "genre", "bpm", "files_url", "lyrics", "notes"] as const;
+const draftKey = (kind: ProKind) => `mixpro.pedido.${kind}`;
+
 export function ProView({ kind = "mixagem" }: { kind?: ProKind }) {
   const copy = COPY[kind];
   const { user, requireLogin } = useAccountCtx();
@@ -109,6 +113,48 @@ export function ProView({ kind = "mixagem" }: { kind?: ProKind }) {
   const [mode, setMode] = useState<"upload" | "link">("upload");
   const [stemFiles, setStemFiles] = useState<File[]>([]);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  /** Preenche o formulário com o rascunho salvo assim que ele aparece na tela. */
+  const attachForm = useCallback(
+    (el: HTMLFormElement | null) => {
+      formRef.current = el;
+      if (!el || el.dataset.draft) return;
+      el.dataset.draft = "1";
+      try {
+        const d = JSON.parse(localStorage.getItem(draftKey(kind)) ?? "null") as Record<string, string> | null;
+        if (!d) return;
+        let any = false;
+        for (const f of DRAFT_FIELDS) {
+          const input = el.elements.namedItem(f) as HTMLInputElement | HTMLTextAreaElement | null;
+          if (input && d[f]) {
+            input.value = d[f];
+            any = true;
+          }
+        }
+        if (any) setDraftRestored(true);
+      } catch {}
+    },
+    [kind],
+  );
+  function saveDraft() {
+    const el = formRef.current;
+    if (!el) return;
+    const d: Record<string, string> = {};
+    for (const f of DRAFT_FIELDS) {
+      const v = (el.elements.namedItem(f) as HTMLInputElement | null)?.value?.trim();
+      if (v) d[f] = v;
+    }
+    try {
+      if (Object.keys(d).length) localStorage.setItem(draftKey(kind), JSON.stringify({ ...d, at: Date.now() }));
+      else localStorage.removeItem(draftKey(kind));
+    } catch {}
+  }
+  function clearDraft() {
+    try {
+      localStorage.removeItem(draftKey(kind));
+    } catch {}
+  }
 
   useEffect(() => {
     let alive = true;
@@ -195,6 +241,8 @@ export function ProView({ kind = "mixagem" }: { kind?: ProKind }) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? "Não foi possível criar o pedido.");
+      // o pedido existe na conta (em Meus projetos): o rascunho não é mais necessário
+      clearDraft();
       if (body.init_point) window.location.assign(body.init_point);
       else router.push(`/mixagem-profissional/pedidos/${body.order_id}`);
     } catch (err) {
@@ -268,7 +316,23 @@ export function ProView({ kind = "mixagem" }: { kind?: ProKind }) {
       {service && (
         <Card className="p-5">
           <h2 className="mb-4 font-display text-lg font-semibold">Fazer pedido</h2>
-          <form onSubmit={submit} className="flex flex-col gap-4">
+          <form ref={attachForm} onSubmit={submit} onInput={saveDraft} className="flex flex-col gap-4">
+            {draftRestored && (
+              <p className="rounded-xl border border-violet-400/30 bg-primary/10 px-3 py-2 text-xs text-muted">
+                Recuperamos o que você tinha preenchido. Se enviou arquivos pelo app, escolha-os de novo.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    clearDraft();
+                    formRef.current?.reset();
+                    setDraftRestored(false);
+                  }}
+                >
+                  Começar do zero
+                </button>
+              </p>
+            )}
             {services && services.length > 1 && (
               <label className="flex flex-col gap-1.5 text-sm">
                 Serviço

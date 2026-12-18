@@ -1,15 +1,11 @@
 "use client";
 
 /**
- * Último VS separado, guardado no aparelho (IndexedDB): a separação leva minutos, então se a
- * página fechar (ou o usuário sair e voltar) as pistas continuam lá. Nada vai para o servidor.
+ * VS separados, guardados no aparelho como projetos (lib/projects/local-store): a separação leva minutos, então se a
+ * página fechar (ou o usuário sair e voltar) as pistas continuam em Meus projetos. Nada vai para o servidor.
  */
+import { createProject, deleteProject, getPart, listProjects } from "@/lib/projects/local-store";
 import type { Beats } from "./tempo";
-
-const DB = "mixpro-vs";
-const STORE = "vs";
-const KEY = "last";
-const MAX_AGE_MS = 7 * 24 * 3600_000;
 
 export type SavedVS = {
   name: string;
@@ -26,60 +22,25 @@ export type SavedVS = {
   stems: Int16Array[][];
 };
 
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+/** Salva o VS como projeto (o mesmo arquivo separado de novo substitui o anterior). */
+export async function saveVS(v: SavedVS): Promise<{ id: string } | { error: Error }> {
+  return createProject({ type: "vs", title: v.name, fileKey: v.key }, { vs: v });
 }
 
-async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  } finally {
-    db.close();
-  }
+/** Um VS salvo (padrão: o mais recente). */
+export async function loadVS(id?: string): Promise<(SavedVS & { id: string }) | null> {
+  const pid = id ?? (await listProjects("vs"))[0]?.id;
+  if (!pid) return null;
+  const v = await getPart<SavedVS>(pid, "vs");
+  return v ? { ...v, id: pid } : null;
 }
 
-export async function saveVS(v: SavedVS): Promise<Error | null> {
-  try {
-    await run("readwrite", (s) => s.put(v, KEY));
-    await run("readwrite", (s) => s.put({ name: v.name, savedAt: v.savedAt }, "meta"));
-    return null;
-  } catch (err) {
-    return err instanceof Error ? err : new Error(String(err));
-  }
+/** Só o nome e a data do mais recente (sem carregar as pistas na memória). */
+export async function peekVS(): Promise<{ id: string; name: string; savedAt: number } | null> {
+  const m = (await listProjects("vs"))[0];
+  return m ? { id: m.id, name: m.title, savedAt: m.updatedAt } : null;
 }
 
-export async function loadVS(): Promise<SavedVS | null> {
-  try {
-    const v = await run<SavedVS | undefined>("readonly", (s) => s.get(KEY));
-    return v && Date.now() - v.savedAt < MAX_AGE_MS ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Só o nome e a data (sem carregar as pistas na memória). */
-export async function peekVS(): Promise<{ name: string; savedAt: number } | null> {
-  try {
-    const m = await run<{ name: string; savedAt: number } | undefined>("readonly", (s) => s.get("meta"));
-    return m && Date.now() - m.savedAt < MAX_AGE_MS ? m : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function clearVS(): Promise<void> {
-  try {
-    await run("readwrite", (s) => s.delete(KEY));
-    await run("readwrite", (s) => s.delete("meta"));
-  } catch {}
+export async function clearVS(id: string): Promise<void> {
+  await deleteProject(id);
 }
